@@ -1,0 +1,68 @@
+Metadata-Version: 2.4
+Name: thermacache-python
+Version: 0.1.0
+Summary: ThermaCache AI - Python components (telemetry, adapters, dashboard, simulation, benchmarks)
+Author-email: ThermaCache Contributors <thermacache@example.com>
+License: MIT
+Project-URL: Homepage, https://github.com/yourorg/thermacache-ai
+Project-URL: Repository, https://github.com/yourorg/thermacache-ai
+Project-URL: Issues, https://github.com/yourorg/thermacache-ai/issues
+Requires-Python: >=3.11
+Description-Content-Type: text/markdown
+Requires-Dist: pynvml>=12.0
+Requires-Dist: grpcio>=1.60
+Requires-Dist: grpcio-tools>=1.60
+Requires-Dist: protobuf>=4.25
+Requires-Dist: fastapi>=0.108
+Requires-Dist: uvicorn>=0.25
+Requires-Dist: pydantic>=2.5
+Requires-Dist: pydantic-settings>=2.1
+Requires-Dist: prometheus-client>=0.19
+Requires-Dist: numpy>=1.26
+Requires-Dist: scipy>=1.11
+Requires-Dist: statistics>=1.0
+Requires-Dist: toml>=0.10
+Requires-Dist: pyyaml>=6.0
+Requires-Dist: aiohttp>=3.9
+Requires-Dist: websockets>=12.0
+Provides-Extra: telemetry
+Requires-Dist: pynvml>=12.0; extra == "telemetry"
+Provides-Extra: adapters
+Requires-Dist: vllm>=0.3.0; extra == "adapters"
+Requires-Dist: sglang>=0.2.0; extra == "adapters"
+Provides-Extra: dashboard
+Requires-Dist: fastapi>=0.108; extra == "dashboard"
+Requires-Dist: uvicorn>=0.25; extra == "dashboard"
+Requires-Dist: jinja2>=3.1; extra == "dashboard"
+Requires-Dist: plotly>=5.18; extra == "dashboard"
+Provides-Extra: simulation
+Requires-Dist: numpy>=1.26; extra == "simulation"
+Requires-Dist: scipy>=1.11; extra == "simulation"
+Requires-Dist: matplotlib>=3.8; extra == "simulation"
+Provides-Extra: benchmarks
+Requires-Dist: numpy>=1.26; extra == "benchmarks"
+Requires-Dist: scipy>=1.11; extra == "benchmarks"
+Requires-Dist: pandas>=2.1; extra == "benchmarks"
+Requires-Dist: matplotlib>=3.8; extra == "benchmarks"
+Requires-Dist: seaborn>=0.13; extra == "benchmarks"
+Provides-Extra: dev
+Requires-Dist: pytest>=7.4; extra == "dev"
+Requires-Dist: pytest-asyncio>=0.21; extra == "dev"
+Requires-Dist: pytest-cov>=4.1; extra == "dev"
+Requires-Dist: ruff>=0.1.0; extra == "dev"
+Requires-Dist: black>=23.12; extra == "dev"
+Requires-Dist: mypy>=1.8; extra == "dev"
+Requires-Dist: pre-commit>=3.6; extra == "dev"
+Provides-Extra: all
+Requires-Dist: pynvml>=12.0; extra == "all"
+Requires-Dist: vllm>=0.3.0; extra == "all"
+Requires-Dist: sglang>=0.2.0; extra == "all"
+Requires-Dist: fastapi>=0.108; extra == "all"
+Requires-Dist: uvicorn>=0.25; extra == "all"
+Requires-Dist: jinja2>=3.1; extra == "all"
+Requires-Dist: plotly>=5.18; extra == "all"
+Requires-Dist: numpy>=1.26; extra == "all"
+Requires-Dist: scipy>=1.11; extra == "all"
+Requires-Dist: matplotlib>=3.8; extra == "all"
+Requires-Dist: pandas>=2.1; extra == "all"
+Requires-Dist: seaborn>=0.13; extra == "all"

@@ -1,0 +1,326 @@
+syntax = "proto3";
+
+package thermacache;
+
+option rust_client = true;
+option rust_server = true;
+
+// ============================================================================
+// Core Types
+// ============================================================================
+
+message ContentHash {
+  bytes value = 1;  // SHA256 hash (32 bytes)
+}
+
+message BlockHash {
+  ContentHash parent_hash = 1;      // Parent block hash (empty for root)
+  bytes block_tokens = 2;           // Token IDs in this block (CBOR encoded)
+  bytes extra_hash = 3;             // Extra hash (LoRA ID, multimodal hash, cache_salt)
+  ContentHash computed_hash = 4;    // Full computed hash: hash(parent, tokens, extra)
+}
+
+message GpuLocation {
+  uint32 node_id = 1;
+  uint32 gpu_id = 2;
+  uint64 memory_offset = 3;         // Optional: memory offset for IPC
+}
+
+message BlockMetadata {
+  uint64 block_id = 1;
+  ContentHash content_hash = 2;
+  GpuLocation location = 3;
+  uint32 ref_count = 4;
+  uint64 size_bytes = 5;
+  int64 last_access_ns = 6;         // Unix nanos
+  double thermal_affinity = 7;      // 0.0-1.0, higher = prefers cooler GPUs
+  BlockHash block_hash = 8;
+}
+
+message GpuState {
+  uint32 gpu_id = 1;
+  uint32 node_id = 2;
+  double temperature_celsius = 3;
+  double thermal_limit_celsius = 4;
+  double power_watts = 5;
+  double utilization_gpu = 6;       // 0.0-1.0
+  double utilization_memory = 7;    // 0.0-1.0
+  uint64 memory_used_bytes = 8;
+  uint64 memory_total_bytes = 9;
+  uint32 clock_mhz = 10;
+  uint32 max_clock_mhz = 11;
+  bool is_throttled = 12;
+  string throttle_reason = 13;
+  double fan_speed_percent = 14;
+  repeated ContentHash resident_contexts = 15;
+  double thermal_headroom = 16;     // Computed: (limit - temp) / (limit - ambient)
+  double temperature_trend = 17;    // Degrees C per second
+  int64 timestamp_ns = 18;
+}
+
+// ============================================================================
+// Scheduling API
+// ============================================================================
+
+message SchedulingRequest {
+  string request_id = 1;
+  repeated ContentHash context_hashes = 2;
+  uint32 estimated_prefill_tokens = 3;
+  uint32 estimated_decode_tokens = 4;
+  Priority priority = 5;
+  string cache_salt = 6;            // For multi-tenant isolation
+  map<string, string> metadata = 7;
+}
+
+enum Priority {
+  LOW = 0;
+  NORMAL = 1;
+  HIGH = 2;
+  CRITICAL = 3;
+}
+
+message SchedulingDecision {
+  string request_id = 1;
+  uint32 gpu_id = 2;
+  uint32 node_id = 3;
+  bool cache_hit = 4;
+  repeated ContentHash matched_contexts = 5;
+  ContentHash cache_location = 6;   // Hash of the GPU/node where cache resides
+  double thermal_score = 7;         // 0.0-1.0 combined score
+  double cache_locality_score = 8;
+  double thermal_headroom_score = 9;
+  string routing_reason = 10;
+  double predicted_temp_celsius = 11;
+  double predicted_energy_joules = 12;
+  int64 decision_latency_ns = 13;
+}
+
+// ============================================================================
+// Cache Registry API
+// ============================================================================
+
+message RegisterContextRequest {
+  ContentHash context_hash = 1;
+  GpuLocation location = 2;
+  uint64 size_bytes = 3;
+  double thermal_affinity = 4;
+  BlockHash block_hash = 5;
+}
+
+message RegisterContextResponse {
+  uint64 block_id = 1;
+  bool is_new = 2;                  // True if newly registered, false if existed
+}
+
+message LookupContextRequest {
+  ContentHash context_hash = 1;
+}
+
+message LookupContextResponse {
+  BlockMetadata metadata = 1;
+  bool found = 2;
+}
+
+message RetainBlockRequest {
+  uint64 block_id = 1;
+}
+
+message RetainBlockResponse {
+  uint32 new_ref_count = 1;
+}
+
+message ReleaseBlockRequest {
+  uint64 block_id = 1;
+}
+
+message ReleaseBlockResponse {
+  uint32 new_ref_count = 1;
+  bool evicted = 2;
+}
+
+message EvictBlockRequest {
+  uint64 block_id = 1;
+}
+
+message EvictBlockResponse {
+  bool success = 1;
+}
+
+// ============================================================================
+// Telemetry API
+// ============================================================================
+
+message TelemetryReport {
+  repeated GpuState gpus = 1;
+  int64 timestamp_ns = 2;
+  string collector_id = 3;
+}
+
+message TelemetrySubscription {
+  uint32 interval_ms = 1;
+  repeated uint32 gpu_ids = 2;      // Empty = all GPUs
+  bool include_predictions = 3;
+}
+
+// ============================================================================
+// Thermodynamic Profiling
+// ============================================================================
+
+message ModelConfig {
+  string model_name = 1;
+  uint32 num_layers = 2;
+  uint32 hidden_size = 3;
+  uint32 num_heads = 4;
+  uint32 head_dim = 5;
+  string quantization = 6;          // e.g., "Q4_K_M", "FP16", "INT8"
+  uint32 vocab_size = 7;
+  uint32 max_seq_len = 8;
+}
+
+message WorkloadProfile {
+  uint32 prefill_tokens = 1;
+  uint32 decode_tokens = 2;
+  double cache_hit_ratio = 3;
+  uint32 batch_size = 4;
+  bool use_flash_attention = 5;
+}
+
+message ThermodynamicEstimate {
+  double energy_joules = 1;
+  double peak_power_watts = 2;
+  double avg_power_watts = 3;
+  repeated double thermal_trajectory = 4;  // Temperature at each time step
+  double prefill_energy_joules = 5;
+  double decode_energy_joules = 6;
+  double memory_traffic_gb = 7;
+  double flops = 8;
+  int64 estimated_latency_ms = 9;
+}
+
+message ProfileWorkloadRequest {
+  ModelConfig model = 1;
+  WorkloadProfile workload = 2;
+  GpuState current_gpu_state = 3;
+}
+
+message ProfileWorkloadResponse {
+  ThermodynamicEstimate estimate = 1;
+  bool success = 2;
+  string error_message = 3;
+}
+
+// ============================================================================
+// Simulation API
+// ============================================================================
+
+message SimulatedGpuConfig {
+  uint32 gpu_id = 1;
+  string model = 2;                 // e.g., "A100", "H100", "RTX3090"
+  uint64 memory_bytes = 3;
+  double thermal_capacity = 4;      // J/K
+  double thermal_resistance = 5;    // K/W
+  double ambient_temp_celsius = 6;
+  double base_power_watts = 7;
+  double max_power_watts = 8;
+}
+
+message SimulationConfig {
+  repeated SimulatedGpuConfig gpus = 1;
+  double simulation_speed = 2;      // 1.0 = real-time, >1 = faster
+}
+
+message WorkloadRequest {
+  repeated uint32 prompt_tokens = 1;
+  uint32 max_decode_tokens = 2;
+  double cache_hit_probability = 3;
+}
+
+message SimulationStepResponse {
+  repeated GpuState gpu_states = 1;
+  int64 simulated_time_ns = 2;
+  bool done = 3;
+}
+
+// ============================================================================
+// Services
+// ============================================================================
+
+service CacheRegistry {
+  rpc RegisterContext(RegisterContextRequest) returns (RegisterContextResponse);
+  rpc LookupContext(LookupContextRequest) returns (LookupContextResponse);
+  rpc RetainBlock(RetainBlockRequest) returns (RetainBlockResponse);
+  rpc ReleaseBlock(ReleaseBlockRequest) returns (ReleaseBlockResponse);
+  rpc EvictBlock(EvictBlockRequest) returns (EvictBlockResponse);
+  rpc GetStats(CacheStatsRequest) returns (CacheStatsResponse);
+}
+
+message CacheStatsRequest {}
+message CacheStatsResponse {
+  uint64 total_blocks = 1;
+  uint64 cached_blocks = 2;
+  uint64 free_blocks = 3;
+  double hit_rate = 4;
+  double deduplication_ratio = 5;
+  uint64 total_size_bytes = 6;
+}
+
+service ThermalScheduler {
+  rpc Schedule(SchedulingRequest) returns (SchedulingDecision);
+  rpc GetGpuStates(Empty) returns (GpuStatesResponse);
+  rpc UpdateWeights(SchedulingWeights) returns (Empty);
+  rpc GetWeights(Empty) returns (SchedulingWeights);
+}
+
+message GpuStatesResponse {
+  repeated GpuState gpus = 1;
+}
+
+message SchedulingWeights {
+  double cache_locality = 1;
+  double thermal_headroom = 2;
+  double memory_availability = 3;
+  double compute_availability = 4;
+  double migration_cost = 5;
+}
+
+service TelemetryCollector {
+  rpc Subscribe(TelemetrySubscription) returns (stream TelemetryReport);
+  rpc GetCurrent(Empty) returns (TelemetryReport);
+  rpc RegisterCollector(CollectorRegistration) returns (Empty);
+}
+
+message CollectorRegistration {
+  string collector_id = 1;
+  string endpoint = 2;
+  repeated uint32 gpu_ids = 3;
+}
+
+service ThermodynamicProfiler {
+  rpc ProfileWorkload(ProfileWorkloadRequest) returns (ProfileWorkloadResponse);
+  rpc CalibrateModel(ModelCalibrationRequest) returns (ModelCalibrationResponse);
+}
+
+message ModelCalibrationRequest {
+  ModelConfig model = 1;
+  repeated CalibrationSample samples = 2;
+}
+
+message CalibrationSample {
+  WorkloadProfile workload = 1;
+  ThermodynamicEstimate measured = 2;
+  GpuState gpu_state = 3;
+}
+
+message ModelCalibrationResponse {
+  bool success = 1;
+  string error_message = 2;
+}
+
+service Simulation {
+  rpc Initialize(SimulationConfig) returns (Empty);
+  rpc Step(WorkloadRequest) returns (SimulationStepResponse);
+  rpc Reset(Empty) returns (Empty);
+  rpc GetConfig(Empty) returns (SimulationConfig);
+}
+
+message Empty {}

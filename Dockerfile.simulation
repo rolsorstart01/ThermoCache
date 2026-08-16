@@ -1,0 +1,18 @@
+# Simulation - Python (no GPU required)
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Copy Python workspace
+COPY pyproject.toml ./
+COPY thermacache_python ./thermacache_python
+
+# Install Python dependencies
+RUN pip3 install --no-cache-dir -e ./thermacache_python[simulation,benchmarks]
+
+EXPOSE 50051 8080
+
+ENV PYTHONUNBUFFERED=1
+ENV THERMACACHE_SIMULATION__ENABLED=true
+
+ENTRYPOINT ["python3", "-m", "thermacache_python.simulation.runner"]

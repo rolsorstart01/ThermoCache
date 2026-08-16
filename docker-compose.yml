@@ -1,0 +1,129 @@
+version: '3.8'
+
+services:
+  # Core scheduler service (Rust)
+  thermacache-scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile.scheduler
+    ports:
+      - "50051:50051"  # gRPC
+      - "8080:8080"    # HTTP/Metrics
+    environment:
+      - RUST_LOG=info
+      - THERMACACHE_SCHEDULER__BIND_ADDRESS=0.0.0.0
+      - THERMACACHE_SCHEDULER__GRPC_PORT=50051
+      - THERMACACHE_SCHEDULER__HTTP_PORT=8080
+      - THERMACACHE_TELEMETRY__SCHEDULER_ENDPOINT=http://thermacache-scheduler:50051
+    volumes:
+      - ./config:/app/config:ro
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, compute, utility]
+    healthcheck:
+      test: ["CMD", "grpc_health_probe", "-addr=localhost:50051"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # Telemetry collector (Python - needs NVML)
+  thermacache-telemetry:
+    build:
+      context: .
+      dockerfile: Dockerfile.telemetry
+    environment:
+      - THERMACACHE_TELEMETRY__COLLECTION_INTERVAL_MS=100
+      - THERMACACHE_TELEMETRY__NVML_ENABLED=true
+      - THERMACACHE_TELEMETRY__SCHEDULER_ENDPOINT=http://thermacache-scheduler:50051
+      - THERMACACHE_TELEMETRY__GPU_IDS=0,1,2,3
+    volumes:
+      - ./config:/app/config:ro
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, compute, utility]
+    depends_on:
+      thermacache-scheduler:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Dashboard (Python FastAPI)
+  thermacache-dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard
+    ports:
+      - "8081:8081"
+    environment:
+      - THERMACACHE_DASHBOARD__SCHEDULER_ENDPOINT=http://thermacache-scheduler:50051
+      - THERMACACHE_DASHBOARD__PORT=8081
+    volumes:
+      - ./config:/app/config:ro
+    depends_on:
+      thermacache-scheduler:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Prometheus for metrics
+  prometheus:
+    image: prom/prometheus:v2.48.0
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./config/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+    restart: unless-stopped
+
+  # Grafana for visualization
+  grafana:
+    image: grafana/grafana:10.2.0
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=thermacache
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - ./config/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./config/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  # Simulation mode (no GPU required)
+  thermacache-simulation:
+    build:
+      context: .
+      dockerfile: Dockerfile.simulation
+    environment:
+      - THERMACACHE_SIMULATION__ENABLED=true
+      - THERMACACHE_SIMULATION__GPU_COUNT=4
+      - THERMACACHE_SIMULATION__GPU_MODEL=A100
+      - THERMACACHE_SCHEDULER__BIND_ADDRESS=0.0.0.0
+    ports:
+      - "50052:50051"
+      - "8082:8080"
+    volumes:
+      - ./config:/app/config:ro
+    profiles:
+      - simulation
+    restart: unless-stopped
+
+volumes:
+  prometheus_data:
+  grafana_data:

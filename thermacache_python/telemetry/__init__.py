@@ -1,0 +1,1 @@
+# ThermCache AI - Telemetry package

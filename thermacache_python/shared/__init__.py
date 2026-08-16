@@ -1,0 +1,1 @@
+# ThermCache AI - Shared types package

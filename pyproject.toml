@@ -1,0 +1,112 @@
+[project]
+name = "thermacache-python"
+version = "0.1.0"
+description = "ThermaCache AI - Python components (telemetry, adapters, dashboard, simulation, benchmarks)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [
+    {name = "ThermaCache Contributors", email = "thermacache@example.com"}
+]
+dependencies = [
+    "pynvml>=12.0",
+    "grpcio>=1.60",
+    "grpcio-tools>=1.60",
+    "protobuf>=4.25",
+    "fastapi>=0.108",
+    "uvicorn>=0.25",
+    "pydantic>=2.5",
+    "pydantic-settings>=2.1",
+    "prometheus-client>=0.19",
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "statistics>=1.0",
+    "toml>=0.10",
+    "pyyaml>=6.0",
+    "aiohttp>=3.9",
+    "websockets>=12.0",
+]
+
+[project.optional-dependencies]
+telemetry = [
+    "pynvml>=12.0",
+]
+adapters = [
+    "vllm>=0.3.0",
+    "sglang>=0.2.0",
+]
+dashboard = [
+    "fastapi>=0.108",
+    "uvicorn>=0.25",
+    "jinja2>=3.1",
+    "plotly>=5.18",
+]
+simulation = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "matplotlib>=3.8",
+]
+benchmarks = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "pandas>=2.1",
+    "matplotlib>=3.8",
+    "seaborn>=0.13",
+]
+dev = [
+    "pytest>=7.4",
+    "pytest-asyncio>=0.21",
+    "pytest-cov>=4.1",
+    "ruff>=0.1.0",
+    "black>=23.12",
+    "mypy>=1.8",
+    "pre-commit>=3.6",
+]
+all = [
+    "pynvml>=12.0",
+    "vllm>=0.3.0",
+    "sglang>=0.2.0",
+    "fastapi>=0.108",
+    "uvicorn>=0.25",
+    "jinja2>=3.1",
+    "plotly>=5.18",
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "matplotlib>=3.8",
+    "pandas>=2.1",
+    "seaborn>=0.13",
+]
+
+[project.urls]
+Homepage = "https://github.com/yourorg/thermacache-ai"
+Repository = "https://github.com/yourorg/thermacache-ai"
+Issues = "https://github.com/yourorg/thermacache-ai/issues"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+select = ["E", "F", "I", "W", "UP", "B", "C4", "SIM", "T20"]
+ignore = ["S101", "B008"]
+per-file-ignores = ["tests/*": "S101"]
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+ignore_missing_imports = true
+
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"

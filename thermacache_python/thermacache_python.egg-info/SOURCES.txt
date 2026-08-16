@@ -1,0 +1,6 @@
+pyproject.toml
+thermacache_python.egg-info/PKG-INFO
+thermacache_python.egg-info/SOURCES.txt
+thermacache_python.egg-info/dependency_links.txt
+thermacache_python.egg-info/requires.txt
+thermacache_python.egg-info/top_level.txt

@@ -1,0 +1,21 @@
+[package]
+name = "thermacache-types"
+version = "0.1.0"
+edition = "2021"
+description = "ThermaCache AI - Shared types and protobuf definitions"
+license = "MIT"
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+bytes = { workspace = true }
+prost = { workspace = true }
+prost-types = { workspace = true }
+uuid = { workspace = true, features = ["v4", "serde", "fast-rng"] }
+sha2 = { workspace = true }
+hex = { workspace = true }
+ciborium = { version = "0.2", features = ["std"] }
+
+[build-dependencies]
+prost-build = "0.12"
