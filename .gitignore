@@ -7,7 +7,6 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.so
-.env
 .venv
 venv/
 ENV/
@@ -50,3 +49,9 @@ models/
 
 # Docker
 .docker/
+
+# Environment files (keep the template tracked)
+.env
+.env.*
+*.env
+!.env.example
