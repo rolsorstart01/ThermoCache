@@ -1,5 +1,8 @@
 version: '3.8'
 
+# Published ports bind to BIND_HOST (default 127.0.0.1) so services are not exposed
+# on all network interfaces by accident. Set BIND_HOST=0.0.0.0 only behind a firewall.
+
 services:
   # Core scheduler service (Rust)
   thermacache-scheduler:
@@ -7,8 +10,8 @@ services:
       context: .
       dockerfile: Dockerfile.scheduler
     ports:
-      - "50051:50051"  # gRPC
-      - "8080:8080"    # HTTP/Metrics
+      - "${BIND_HOST:-127.0.0.1}:50051:50051"  # gRPC
+      - "${BIND_HOST:-127.0.0.1}:8080:8080"    # HTTP/Metrics
     environment:
       - RUST_LOG=info
       - THERMACACHE_SCHEDULER__BIND_ADDRESS=0.0.0.0
@@ -61,7 +64,7 @@ services:
       context: .
       dockerfile: Dockerfile.dashboard
     ports:
-      - "8081:8081"
+      - "${BIND_HOST:-127.0.0.1}:8081:8081"
     environment:
       - THERMACACHE_DASHBOARD__SCHEDULER_ENDPOINT=http://thermacache-scheduler:50051
       - THERMACACHE_DASHBOARD__PORT=8081
@@ -76,7 +79,7 @@ services:
   prometheus:
     image: prom/prometheus:v2.48.0
     ports:
-      - "9090:9090"
+      - "${BIND_HOST:-127.0.0.1}:9090:9090"
     volumes:
       - ./config/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
@@ -92,10 +95,11 @@ services:
   grafana:
     image: grafana/grafana:10.2.0
     ports:
-      - "3000:3000"
+      - "${BIND_HOST:-127.0.0.1}:3000:3000"
     environment:
-      - GF_SECURITY_ADMIN_USER=admin
-      - GF_SECURITY_ADMIN_PASSWORD=thermacache
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      # Set GRAFANA_ADMIN_PASSWORD in .env (see .env.example); compose refuses to start without it.
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
       - GF_USERS_ALLOW_SIGN_UP=false
     volumes:
       - ./config/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
@@ -116,8 +120,8 @@ services:
       - THERMACACHE_SIMULATION__GPU_MODEL=A100
       - THERMACACHE_SCHEDULER__BIND_ADDRESS=0.0.0.0
     ports:
-      - "50052:50051"
-      - "8082:8080"
+      - "${BIND_HOST:-127.0.0.1}:50052:50051"
+      - "${BIND_HOST:-127.0.0.1}:8082:8080"
     volumes:
       - ./config:/app/config:ro
     profiles:
