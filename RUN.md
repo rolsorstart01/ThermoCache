@@ -41,7 +41,10 @@ A hardware/software co-designed LLM inference optimization system combining zero
 git clone https://github.com/yourorg/thermacache-ai
 cd thermacache-ai
 
-# 2. Start all services in simulation mode
+# 2. Create your local .env (sets the Grafana admin password; never commit it)
+#    cp .env.example .env   and edit GRAFANA_ADMIN_PASSWORD
+
+# Start all services in simulation mode
 docker-compose --profile simulation up -d
 
 # 3. Verify services are healthy
@@ -53,7 +56,7 @@ open http://localhost:8082   # Dashboard (simulation)
 curl http://localhost:8082/api/health
 
 # 5. Access Grafana (optional)
-open http://localhost:3000   # admin / thermacache
+open http://localhost:3000   # admin / the GRAFANA_ADMIN_PASSWORD from your .env
 ```
 
 **What runs in simulation mode:**
@@ -71,15 +74,18 @@ open http://localhost:3000   # admin / thermacache
 # 1. Ensure NVIDIA driver & container toolkit are installed
 nvidia-smi  # Verify GPU detection
 
-# 2. Start all services with GPU access
+# 2. Create your local .env (sets the Grafana admin password; never commit it)
+cp .env.example .env   # then edit GRAFANA_ADMIN_PASSWORD
+
+# 3. Start all services with GPU access
 docker-compose up -d
 
-# 3. Verify services
+# 4. Verify services
 docker-compose ps
 
 # 4. Access dashboard
 open http://localhost:8081   # Dashboard (hardware)
-# Grafana: http://localhost:3000 (admin/thermacache)
+# Grafana: http://localhost:3000 (admin / GRAFANA_ADMIN_PASSWORD from .env)
 ```
 
 ---
@@ -148,7 +154,7 @@ python -m grpc_tools.protoc --python_out=. --grpc_python_out=. proto/thermacache
 ### Production Stack (Full Monitoring)
 
 ```bash
-# Start everything with monitoring
+# Start everything with monitoring (needs a .env created from .env.example)
 docker-compose up -d
 
 # Services started:
@@ -156,7 +162,7 @@ docker-compose up -d
 # thermacache-telemetry :8080 (NVML collector)
 # thermacache-dashboard :8081 (FastAPI dashboard + WebSocket)
 # prometheus            :9090
-# grafana               :3000 (admin/thermacache)
+# grafana               :3000 (admin / GRAFANA_ADMIN_PASSWORD)
 
 # View logs
 docker-compose logs -f thermacache-scheduler
@@ -345,7 +351,7 @@ docker-compose --profile simulation down -v
 | **Scheduler API** | http://localhost:8080 | - |
 | **Scheduler gRPC** | localhost:50051 | - |
 | **Prometheus** | http://localhost:9090 | - |
-| **Grafana** | http://localhost:3000 | admin / thermacache |
+| **Grafana** | http://localhost:3000 | admin / `GRAFANA_ADMIN_PASSWORD` from `.env` |
 
 ### Key Dashboard Endpoints
 
